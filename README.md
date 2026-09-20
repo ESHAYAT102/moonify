@@ -24,7 +24,7 @@ bun i -g @esyt/moonify
 If Bun is not installed yet on Linux or macOS, use the helper script in this repo. Use the bun package for windows.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ESHAYAT102/moonify/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ESHAYAT102/moonify/main/install.sh | sh
 ```
 
 ## Run
