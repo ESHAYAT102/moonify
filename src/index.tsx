@@ -229,7 +229,7 @@ function Sidebar({
       gap={1}
       title="Moon Face"
     >
-      <ascii-font font="tiny" text="Moonify" marginLeft={1} marginBottom={dense ? 0 : 2} />
+      <ascii-font font="tiny" text="Moonify" marginLeft={width < 32 ? 0 : 1} marginBottom={dense ? 0 : 2} />
 
       <box flexDirection="column" gap={gap} flexGrow={1}>
         <box flexDirection="column" gap={gap}>
