@@ -6,20 +6,18 @@ import {
   useTerminalDimensions,
 } from "@opentui/react";
 import { useState } from "react";
+import {
+  CALENDAR_HEADER_HEIGHT,
+  CALENDAR_WEEKS,
+  MIN_TERMINAL_HEIGHT,
+  MIN_TERMINAL_WIDTH,
+  calendarLayout,
+} from "./calendar-layout";
 
 const SIDEBAR_MIN_WIDTH = 18;
 const SIDEBAR_MAX_WIDTH = 38;
-const TOO_SMALL_TERMINAL_WIDTH = 98;
-const TOO_SMALL_TERMINAL_HEIGHT = 25;
-const SIDEBAR_BREAKPOINT = 120;
 const FIXED_WIDTH_CALENDAR_BREAKPOINT = 88;
-const COMPACT_HEIGHT = 28;
 const CALENDAR_CELL_WIDTH = 7;
-const CALENDAR_CELL_HEIGHT = 4;
-const DENSE_CALENDAR_HEIGHT = 39;
-const DENSE_CALENDAR_CELL_HEIGHT = 4;
-const TIGHT_CALENDAR_HEIGHT = 36;
-const TIGHT_CALENDAR_CELL_HEIGHT = 3;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const SYNODIC_MONTH = 29.53058867;
 const KNOWN_NEW_MOON_UTC = Date.UTC(2000, 0, 6, 18, 14, 0);
@@ -170,7 +168,7 @@ function buildCalendar(viewMonth: Date, selectedDate: Date, today: Date) {
   const monthStart = startOfMonth(viewMonth);
   const gridStart = addDays(monthStart, -monthStart.getUTCDay());
 
-  return Array.from({ length: 6 }, (_, weekIndex) =>
+  return Array.from({ length: CALENDAR_WEEKS }, (_, weekIndex) =>
     Array.from({ length: 7 }, (_, dayIndex) => {
       const date = addDays(gridStart, weekIndex * 7 + dayIndex);
 
@@ -296,29 +294,19 @@ function Sidebar({
 function CalendarPane({
   cells,
   viewMonth,
-  compact,
-  denseRows,
-  tightRows,
+  layout,
   fixedCellWidth,
   onSelectDate,
 }: {
   cells: CalendarCell[][];
   viewMonth: Date;
-  compact: boolean;
-  denseRows: boolean;
-  tightRows: boolean;
+  layout: ReturnType<typeof calendarLayout>;
   fixedCellWidth: boolean;
   onSelectDate: (date: Date) => void;
 }) {
-  const weekGap = 1;
-  const cellHeight = tightRows
-    ? TIGHT_CALENDAR_CELL_HEIGHT
-    : compact
-      ? CALENDAR_CELL_HEIGHT
-      : denseRows
-        ? DENSE_CALENDAR_CELL_HEIGHT
-        : 5;
-  const panePadding = compact ? 0 : 1;
+  const { compact, padding, rowGap, cellHeight } = layout;
+  const inlineMoon = cellHeight < 5;
+  const columnGap = 1;
 
   return (
     <box
@@ -326,17 +314,17 @@ function CalendarPane({
       height="100%"
       border
       borderColor="#5a6b84"
-      padding={panePadding}
+      padding={padding}
       flexDirection="column"
       gap={0}
       title="Calendar"
     >
-      <box flexDirection="column" gap={1} height={3}>
+      <box flexDirection="column" gap={1} height={CALENDAR_HEADER_HEIGHT} flexShrink={0}>
         <text fg="#f8fafc" attributes={TextAttributes.BOLD}>
           {monthFormatter.format(viewMonth)}
         </text>
 
-        <box flexDirection="row" gap={weekGap}>
+        <box flexDirection="row" gap={columnGap}>
           {WEEKDAYS.map((day) => (
             <box
               key={day}
@@ -353,13 +341,13 @@ function CalendarPane({
         </box>
       </box>
 
-      <box flexGrow={1} flexDirection="column" gap={weekGap}>
+      <box flexGrow={1} flexDirection="column" gap={rowGap}>
         {cells.map((week, weekIndex) => (
           <box
             key={weekIndex}
             flexDirection="row"
-            gap={weekGap}
-            {...(compact || denseRows ? { height: cellHeight } : { flexGrow: 1 })}
+            gap={columnGap}
+            {...(inlineMoon ? { height: cellHeight } : { flexGrow: 1 })}
             minHeight={cellHeight}
           >
             {week.map((cell) => {
@@ -401,9 +389,9 @@ function CalendarPane({
                     }
                   >
                     {String(cell.date.getUTCDate()).padStart(2, "0")}
-                    {compact || denseRows ? ` ${cell.moon.glyph}` : ""}
+                    {inlineMoon ? ` ${cell.moon.glyph}` : ""}
                   </text>
-                  {!compact && !denseRows && (
+                  {!inlineMoon && (
                     <text fg={cell.isSelected ? "#fff1a8" : "#b6c2d9"}>
                       {cell.moon.glyph}
                     </text>
@@ -440,8 +428,8 @@ function TooSmallWarning({ width, height }: { width: number; height: number }) {
           Terminal too small
         </text>
         <text fg="#aab7cf">
-          Resize the terminal larger than {TOO_SMALL_TERMINAL_WIDTH}x
-          {TOO_SMALL_TERMINAL_HEIGHT}.
+          Resize the terminal to at least {MIN_TERMINAL_WIDTH}x
+          {MIN_TERMINAL_HEIGHT}.
         </text>
         <text fg="#93a4bf">
           Current size: {width}x{height}
@@ -461,15 +449,11 @@ function App() {
   const today = todayUtc();
   const moon = getMoonInfo(selectedDate);
   const cells = buildCalendar(viewMonth, selectedDate, today);
-  const terminalTooSmall =
-    width <= TOO_SMALL_TERMINAL_WIDTH || height <= TOO_SMALL_TERMINAL_HEIGHT;
-  const compact = width < SIDEBAR_BREAKPOINT || height < COMPACT_HEIGHT;
+  const layout = calendarLayout(width, height);
   const fixedCellWidth = width < FIXED_WIDTH_CALENDAR_BREAKPOINT;
-  const denseRows = compact || height < DENSE_CALENDAR_HEIGHT;
-  const tightRows = height < TIGHT_CALENDAR_HEIGHT;
   const sidebarWidth = Math.max(
     SIDEBAR_MIN_WIDTH,
-    Math.min(SIDEBAR_MAX_WIDTH, Math.floor(width * (compact ? 0.32 : 0.3))),
+    Math.min(SIDEBAR_MAX_WIDTH, Math.floor(width * (layout.compact ? 0.32 : 0.3))),
   );
 
   const syncSelection = (date: Date) => {
@@ -500,7 +484,7 @@ function App() {
     }
   });
 
-  if (terminalTooSmall) {
+  if (layout.tooSmall) {
     return <TooSmallWarning width={width} height={height} />;
   }
 
@@ -510,9 +494,7 @@ function App() {
       <CalendarPane
         cells={cells}
         viewMonth={viewMonth}
-        compact={compact}
-        denseRows={denseRows}
-        tightRows={tightRows}
+        layout={layout}
         fixedCellWidth={fixedCellWidth}
         onSelectDate={syncSelection}
       />
