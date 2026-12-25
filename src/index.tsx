@@ -444,7 +444,7 @@ function App() {
   const renderer = useRenderer();
   const { width, height } = useTerminalDimensions();
   const [selectedDate, setSelectedDate] = useState(() => todayUtc());
-  const [viewMonth, setViewMonth] = useState(() => startOfMonth(todayUtc()));
+  const viewMonth = startOfMonth(selectedDate);
 
   const today = todayUtc();
   const moon = getMoonInfo(selectedDate);
@@ -456,11 +456,6 @@ function App() {
     Math.min(SIDEBAR_MAX_WIDTH, Math.floor(width * (layout.compact ? 0.32 : 0.3))),
   );
 
-  const syncSelection = (date: Date) => {
-    setSelectedDate(date);
-    setViewMonth(startOfMonth(date));
-  };
-
   useKeyboard((key) => {
     if (key.name === "escape" || key.name === "q") {
       renderer.destroy();
@@ -468,19 +463,19 @@ function App() {
     }
 
     if (key.name === "left" || key.name === "h") {
-      syncSelection(addDays(selectedDate, -1));
+      setSelectedDate((date) => addDays(date, -1));
     } else if (key.name === "right" || key.name === "l") {
-      syncSelection(addDays(selectedDate, 1));
+      setSelectedDate((date) => addDays(date, 1));
     } else if (key.name === "up" || key.name === "k") {
-      syncSelection(addDays(selectedDate, -7));
+      setSelectedDate((date) => addDays(date, -7));
     } else if (key.name === "down" || key.name === "j") {
-      syncSelection(addDays(selectedDate, 7));
+      setSelectedDate((date) => addDays(date, 7));
     } else if (key.name === "n" || key.name === "pagedown") {
-      syncSelection(addMonthsClamped(selectedDate, 1));
+      setSelectedDate((date) => addMonthsClamped(date, 1));
     } else if (key.name === "p" || key.name === "pageup") {
-      syncSelection(addMonthsClamped(selectedDate, -1));
+      setSelectedDate((date) => addMonthsClamped(date, -1));
     } else if (key.name === "t") {
-      syncSelection(today);
+      setSelectedDate(today);
     }
   });
 
@@ -496,7 +491,7 @@ function App() {
         viewMonth={viewMonth}
         layout={layout}
         fixedCellWidth={fixedCellWidth}
-        onSelectDate={syncSelection}
+        onSelectDate={setSelectedDate}
       />
     </box>
   );
