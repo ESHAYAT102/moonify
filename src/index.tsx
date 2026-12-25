@@ -16,6 +16,7 @@ import {
 
 const SIDEBAR_MIN_WIDTH = 18;
 const SIDEBAR_MAX_WIDTH = 38;
+const SIDEBAR_FULL_HEIGHT = 38;
 const FIXED_WIDTH_CALENDAR_BREAKPOINT = 88;
 const CALENDAR_CELL_WIDTH = 7;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -208,11 +209,15 @@ function Sidebar({
   moon,
   selectedDate,
   width,
+  dense,
 }: {
   moon: MoonInfo;
   selectedDate: Date;
   width: number;
+  dense: boolean;
 }) {
+  const gap = dense ? 0 : 1;
+
   return (
     <box
       width={width}
@@ -224,10 +229,10 @@ function Sidebar({
       gap={1}
       title="Moon Face"
     >
-      <ascii-font font="tiny" text="Moonify" marginLeft={1} marginBottom={2} />
+      <ascii-font font="tiny" text="Moonify" marginLeft={1} marginBottom={dense ? 0 : 2} />
 
-      <box flexDirection="column" gap={1} flexGrow={1}>
-        <box flexDirection="column" gap={1}>
+      <box flexDirection="column" gap={gap} flexGrow={1}>
+        <box flexDirection="column" gap={gap}>
           <text fg="#f8e7a1" attributes={TextAttributes.BOLD} marginLeft={1}>
             {moon.glyph}
           </text>
@@ -239,7 +244,7 @@ function Sidebar({
           </text>
         </box>
 
-        <box flexDirection="column" gap={1} marginLeft={1}>
+        <box flexDirection="column" gap={gap} marginLeft={1} marginTop={dense ? 1 : 0}>
           <DetailRow
             label="Illumination"
             value={formatPercent(moon.illumination)}
@@ -485,7 +490,12 @@ function App() {
 
   return (
     <box width={width} height={height} flexDirection="row" gap={1}>
-      <Sidebar moon={moon} selectedDate={selectedDate} width={sidebarWidth} />
+      <Sidebar
+        moon={moon}
+        selectedDate={selectedDate}
+        width={sidebarWidth}
+        dense={height < SIDEBAR_FULL_HEIGHT}
+      />
       <CalendarPane
         cells={cells}
         viewMonth={viewMonth}
